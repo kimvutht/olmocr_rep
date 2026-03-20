@@ -853,6 +853,18 @@ def main():
         choices=["colocate", "server", "none"],
         help="VLLM execution mode: colocate, server, or none to disable vllm (default: colocate)",
     )
+    parser.add_argument(
+        "--vllm_server_host",
+        type=str,
+        default="localhost",
+        help="Host for vLLM server mode (default: localhost)",
+    )
+    parser.add_argument(
+        "--vllm_server_port",
+        type=int,
+        default=8000,
+        help="Port for vLLM server mode (default: 8000)",
+    )
     parser.add_argument("--num_iterations", type=int, default=1, help="Number of GRPO iterations (default: 1)")
     parser.add_argument("--num_generations", type=int, default=28, help="Number of generations per prompt (default: 28)")
 
@@ -1006,7 +1018,6 @@ def main():
         save_total_limit=3,
         eval_steps=50,
         warmup_steps=args.warmup_steps,
-        max_prompt_length=3000,
         max_completion_length=3000,
         temperature=0.7,
         report_to=report_to,
@@ -1027,12 +1038,16 @@ def main():
         # Vllm setup to speed up generation
         use_vllm=(args.vllm_mode != "none"),
         vllm_mode=args.vllm_mode if args.vllm_mode != "none" else "colocate",
+        vllm_server_host=args.vllm_server_host,
+        vllm_server_port=args.vllm_server_port,
         vllm_gpu_memory_utilization=0.15,
+        vllm_max_model_length=6000,  # prompt + completion, avoids OOM from 128k default
         log_completions=True,
     )
 
     # Initialize GRPO trainer
     logger.info("Initializing GRPO trainer")
+    
     trainer = GRPOTrainer(
         model=model,
         args=grpo_config,
